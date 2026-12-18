@@ -1,0 +1,422 @@
+[
+ {
+  "n": 1,
+  "id": "cs00591",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 2,
+  "id": "cs01561",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 3,
+  "id": "cs00997",
+  "same_meaning": "N",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 4,
+  "id": "cs01785",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 5,
+  "id": "cs00787",
+  "same_meaning": "N",
+  "clean_uzbek": "N",
+  "note": "qizib ketdi deyilmaydi"
+ },
+ {
+  "n": 6,
+  "id": "cs01782",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 7,
+  "id": "cs01958",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 8,
+  "id": "cs00656",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 9,
+  "id": "cs01914",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 10,
+  "id": "cs01999",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 11,
+  "id": "cs00846",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 12,
+  "id": "cs00024",
+  "same_meaning": "Y",
+  "clean_uzbek": "N",
+  "note": "kiritishingiz"
+ },
+ {
+  "n": 13,
+  "id": "cs00041",
+  "same_meaning": "N",
+  "clean_uzbek": "N",
+  "note": "oldin keldim bo'lmaydi"
+ },
+ {
+  "n": 14,
+  "id": "cs01327",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": "ishga ochiq deb tarjima qilsa ham bo'ladi"
+ },
+ {
+  "n": 15,
+  "id": "cs01586",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 16,
+  "id": "cs00259",
+  "same_meaning": "Y",
+  "clean_uzbek": "N",
+  "note": "boksyorykiy toza o'zbekcha emas"
+ },
+ {
+  "n": 17,
+  "id": "cs00520",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 18,
+  "id": "cs00818",
+  "same_meaning": "Y",
+  "clean_uzbek": "N",
+  "note": "men allaqachon desa yaxshiroq bo'lar edi"
+ },
+ {
+  "n": 19,
+  "id": "cs00837",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 20,
+  "id": "cs00175",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 21,
+  "id": "cs01624",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": "medi - ommaviy axborot vositasi desa juda ham adabiy bo'lar edi"
+ },
+ {
+  "n": 22,
+  "id": "cs01505",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 23,
+  "id": "cs01652",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 24,
+  "id": "cs00140",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 25,
+  "id": "cs01194",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 26,
+  "id": "cs01895",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 27,
+  "id": "cs00416",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 28,
+  "id": "cs01335",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 29,
+  "id": "cs00096",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": "hammasi tugaydi desa yaxshiroq bo'lar edi"
+ },
+ {
+  "n": 30,
+  "id": "cs00547",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 31,
+  "id": "cs00324",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 32,
+  "id": "cs00460",
+  "same_meaning": "N",
+  "clean_uzbek": "N",
+  "note": "sanani qaradim degani, kalendardan kunni ko'rdim degani"
+ },
+ {
+  "n": 33,
+  "id": "cs00049",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 34,
+  "id": "cs01706",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 35,
+  "id": "cs00594",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 36,
+  "id": "cs01210",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 37,
+  "id": "cs01479",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 38,
+  "id": "cs01820",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 39,
+  "id": "cs00552",
+  "same_meaning": "N",
+  "clean_uzbek": "N",
+  "note": "miya so'zi tushib qolgan, miyya boshdagi tana a'zosi"
+ },
+ {
+  "n": 40,
+  "id": "cs00667",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 41,
+  "id": "cs00146",
+  "same_meaning": "N",
+  "clean_uzbek": "N",
+  "note": "lekin bir martada sezar ekansiz"
+ },
+ {
+  "n": 42,
+  "id": "cs01775",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 43,
+  "id": "cs00834",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 44,
+  "id": "cs00276",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 45,
+  "id": "cs00691",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 46,
+  "id": "cs00738",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": "demimda deganda - deb o'yladim nazarda tutilgan"
+ },
+ {
+  "n": 47,
+  "id": "cs00280",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 48,
+  "id": "cs00453",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 49,
+  "id": "cs01824",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 50,
+  "id": "cs01408",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": "holidir- kabidek desa ham bo'ladi"
+ },
+ {
+  "n": 51,
+  "id": "cs00697",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 52,
+  "id": "cs01226",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 53,
+  "id": "cs00531",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 54,
+  "id": "cs01506",
+  "same_meaning": "N",
+  "clean_uzbek": "N",
+  "note": "qo'llab quvvatlash ruhiy ma'noda ishlatiladi, haqiqiy jismoniy ma'noda yordam berish ishlatiladi, keyingisi esa oka so'zini ota deb yozib ketgan"
+ },
+ {
+  "n": 55,
+  "id": "cs01047",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 56,
+  "id": "cs01337",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 57,
+  "id": "cs01711",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 58,
+  "id": "cs01879",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 59,
+  "id": "cs01400",
+  "same_meaning": "Y",
+  "clean_uzbek": "Y",
+  "note": null
+ },
+ {
+  "n": 60,
+  "id": "cs01143",
+  "same_meaning": "N",
+  "clean_uzbek": "N",
+  "note": "aloqalar kengayib qoladi, uchinchi shaxsa , bu yerda esa aloqalarim deb xato bo'lgan"
+ }
+]

@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+mining/data/
+asr/audio/
+asr/preds/
