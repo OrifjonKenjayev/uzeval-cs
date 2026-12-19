@@ -1,6 +1,8 @@
 # UzEval-CS: do language models understand Uzbek the way people actually speak it?
 
-📄 **Paper:** [UzEval-CS: Do Language Models Understand Uzbek as It Is Actually Spoken?](paper/uzeval_cs_paper.pdf) (preprint, PDF) · LaTeX source in [`paper/`](paper/)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25422255.svg)](https://doi.org/10.5281/zenodo.25422255)
+
+📄 **Paper:** [UzEval-CS: Do Language Models Understand Uzbek as It Is Actually Spoken?](paper/uzeval_cs_paper.pdf) (preprint, PDF; DOI [10.5281/zenodo.25422255](https://doi.org/10.5281/zenodo.25422255)) · LaTeX source in [`paper/`](paper/)
 
 🤗 **Benchmark:** [OrifjonKenjayev/uzeval-cs](https://huggingface.co/datasets/OrifjonKenjayev/uzeval-cs) · **Speech model:** [OrifjonKenjayev/whisper-turbo-uzbek-cs](https://huggingface.co/OrifjonKenjayev/whisper-turbo-uzbek-cs)
 
@@ -123,6 +125,20 @@ Ask each question three times, giving the passage as `text_mixed`, `clean_uz` an
 ```bash
 python annotation/pipeline.py answer --model <hf-model-id> --tag mymodel --out results/llm_outputs/answers_mymodel.jsonl --items data/items_1297.jsonl --outdir results/llm_outputs
 python build_benchmark.py
+```
+
+## Citation
+
+```bibtex
+@misc{kenjayev2026uzevalcs,
+  title     = {UzEval-CS: Do Language Models Understand Uzbek as It Is Actually Spoken? A Benchmark for Uzbek--Russian Code-Switching},
+  author    = {Kenjayev, Orifjon},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25422255},
+  url       = {https://doi.org/10.5281/zenodo.25422255},
+  note      = {Preprint}
+}
 ```
 
 ## License

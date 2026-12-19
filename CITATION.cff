@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use UzEval-CS, please cite the paper."
+title: "UzEval-CS: Do Language Models Understand Uzbek as It Is Actually Spoken? A Benchmark for Uzbek-Russian Code-Switching"
+authors:
+  - family-names: Kenjayev
+    given-names: Orifjon
+    affiliation: "National University of Uzbekistan named after Mirzo Ulugbek"
+type: dataset
+license: Apache-2.0
+repository-code: "https://github.com/OrifjonKenjayev/uzeval-cs"
+doi: 10.5281/zenodo.25422255
+date-released: 2026-12-19
+preferred-citation:
+  type: article
+  title: "UzEval-CS: Do Language Models Understand Uzbek as It Is Actually Spoken? A Benchmark for Uzbek-Russian Code-Switching"
+  authors:
+    - family-names: Kenjayev
+      given-names: Orifjon
+  year: 2026
+  doi: 10.5281/zenodo.25422255
+  publisher:
+    name: Zenodo
