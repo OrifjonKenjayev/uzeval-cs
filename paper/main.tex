@@ -1,0 +1,199 @@
+\documentclass[11pt]{article}
+\usepackage[final]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T2A,T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[russian,english]{babel}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{graphicx}
+
+\newcommand{\cyr}[1]{\foreignlanguage{russian}{#1}}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{UzEval-CS: Do Language Models Understand Uzbek\\as It Is Actually Spoken? A Benchmark for Uzbek--Russian Code-Switching}
+
+\author{Orifjon Kenjayev \\
+  National University of Uzbekistan named after Mirzo Ulugbek, Tashkent, Uzbekistan \\
+  \texttt{orifjonkenjayev007@gmail.com}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In everyday Uzbek, especially in Tashkent, speakers frequently switch to Russian (and increasingly English) inside a sentence. Existing Uzbek benchmarks evaluate clean written Uzbek and therefore miss this phenomenon. We present \textbf{UzEval-CS}, a reading-comprehension benchmark of 1,101 multiple-choice questions built on \emph{naturally occurring} Uzbek--Russian code-switched sentences mined from public speech transcripts of podcasts, IT talks and news interviews. Each item comes in three parallel versions: the original mixed sentence, a clean Uzbek rewrite and a clean Russian rewrite, which lets us measure a \emph{code-switching penalty}: the accuracy lost when the same content is presented as mixed speech rather than clean Uzbek. Rewrites and questions are produced by a multi-model pipeline with an LLM judge and cross-model validation, and checked by a native speaker on random samples. All eight independently evaluated open models (7--12B) show a significant penalty of 3.2 to 8.4 points. Uzbek-specialised fine-tunes are not more robust: the two publicly available Uzbek-adapted models we test have the largest penalties. A companion speech track shows the same problem for speech recognition: on matched clips from the same sources, code-switching adds 7.6 to 11.3 character-error points for every Uzbek speech-to-text model without known training-data overlap, and most of them erase the Russian words entirely. A Whisper-turbo model we fine-tune on 361 hours of conversational Uzbek, with all test audio held out, halves the mixed-speech error of the best existing open model and is the most accurate fairly tested model on independent voice messages. We release the data, code, model, all model outputs and human reviews under Apache-2.0.
+\end{abstract}
+
+\section{Introduction}
+
+Large language models are increasingly deployed in Uzbek-speaking settings, from customer-support bots to call analytics, and Uzbekistan's national AI strategy explicitly prioritises Uzbek-language AI. Benchmarks for Uzbek have grown quickly: multiple-choice knowledge tests \citep{romanou2024include,isbarov2025tumlu}, linguistic minimal pairs \citep{norbaev2026uzblimp} and translated reading comprehension \citep{bandarkar2024belebele}. All of them, however, test \emph{clean, standard} Uzbek.
+
+Real Uzbek speech is often not clean. Bilingual speakers in Tashkent routinely insert Russian words, discourse markers and whole clauses into Uzbek sentences, for example:
+
+\begin{quote}\small
+\emph{Uje kak-to tipo odamlardan qo'rqmaydigan bo'lganman.}\\
+(``By now I've somehow, like, stopped being afraid of people.'' Russian: \emph{uje} `already', \emph{kak-to} `somehow', \emph{tipo} `like'.)
+\end{quote}
+
+Such Russian words are usually written in Latin script in transcripts and chats, which makes them invisible to script-based language identification. Code-switching is a long-standing challenge for language technology \citep{dogruoz2021survey,aguilar2020lince,khanuja2020gluecos}, and a recent survey names low-resource language pairs and the lack of unified evaluation as key gaps \citep{sheth2025beyond}. Recent LLM-era benchmarks of code-switching \citep{winata2026codeswitch} and work on the related Kazakh--Russian pair \citep{borisov2025kazakh} do not cover Uzbek--Russian.
+
+We ask a simple question: \emph{how much worse do language models understand the same content when it is expressed the way Uzbek speakers actually talk?} Our contributions are:
+
+\begin{itemize}
+\item \textbf{UzEval-CS}, 1,101 comprehension questions on natural (not synthetic) Uzbek--Russian code-switched sentences, each with parallel clean Uzbek and clean Russian versions (\S\ref{sec:data}).
+\item A reproducible construction pipeline: lexicon-based mining, three-model rewriting with an LLM judge, question generation and neutral cross-model validation, with three rounds of native-speaker checks (\S\ref{sec:human}).
+\item An evaluation of 11 open models showing a significant code-switching penalty for every model, and that Uzbek-specialised fine-tunes do not reduce it (\S\ref{sec:results}).
+\item A speech track evaluating 9 open speech-to-text models on matched mixed and clean audio, which shows a large code-switching gap, the loss of Russian content by Uzbek fine-tunes, and widespread training-data overlap with public test audio; and an open Whisper-turbo model fine-tuned on conversational Uzbek that reduces this gap (\S\ref{sec:speech}).
+\end{itemize}
+
+\noindent All resources are public under Apache-2.0: code, data, model outputs and human reviews at \url{https://github.com/OrifjonKenjayev/uzeval-cs}; the benchmark at \url{https://huggingface.co/datasets/OrifjonKenjayev/uzeval-cs}; our speech model at \url{https://huggingface.co/OrifjonKenjayev/whisper-turbo-uzbek-cs}.
+
+\section{Related Work}
+
+\paragraph{Uzbek evaluation.} INCLUDE \citep{romanou2024include} and TUMLU \citep{isbarov2025tumlu} contain native Uzbek exam questions; UzBLiMP \citep{norbaev2026uzblimp} tests grammatical knowledge in three alphabets; Belebele \citep{bandarkar2024belebele} provides parallel reading comprehension translated from English. None targets code-switched input.
+
+\paragraph{Code-switching benchmarks.} LinCE \citep{aguilar2020lince} and GLUECoS \citep{khanuja2020gluecos} established code-switching evaluation for pairs such as Spanish--English and Hindi--English. LLM-era work evaluates understanding and generation of code-switched text across language pairs \citep{winata2026codeswitch}; for Central Asia, \citet{borisov2025kazakh} study Kazakh--Russian machine translation. We focus on Uzbek--Russian and on \emph{naturally occurring} speech rather than generated mixing.
+
+\paragraph{LLMs as annotators.} Using strong models to judge or produce labels is now common \citep{zheng2023judging}. Because such labels are noisy, we combine several models, separate the models that build the data from those that are evaluated, and validate samples with a native speaker.
+
+\section{Building UzEval-CS}
+\label{sec:data}
+
+\paragraph{Source.} We use three public Uzbek speech-transcript datasets released under Apache-2.0 on Hugging Face by the same author: podcasts in Tashkent dialect, IT talks, and news/interviews. Splitting the transcripts into sentences yields 255,697 sentences.
+
+\paragraph{Mining.} Russian words in these transcripts are mostly written in Latin script (\emph{uje, prosta, karoche, shto}), with occasional Cyrillic. We score each sentence with a hand-built lexicon of strong and weak Russian markers, Russian phrases, Russian inflectional suffixes and Cyrillic characters, with ambiguous short words counted only next to a clear marker. Sentences with a score of at least 2 and at least four words are kept: 12,758 candidates (6,890 podcasts, 2,530 IT, 3,338 news).
+
+\paragraph{Detection check.} A random pilot of 2,000 candidates was classified by three open models (Gemma-3-27B \citep{gemma2025gemma3}, Qwen3-32B \citep{yang2025qwen3}, Qwen2.5-72B-Instruct \citep{qwen2024qwen25}) as \emph{mixed}, \emph{all Russian}, \emph{no Russian} or \emph{loanwords only}; the majority label was \emph{mixed} for 78.3\%. A native Uzbek speaker labelled 100 random candidates: 97 contain Russian (78 mixed, 19 entirely Russian). We keep sentences that the majority labels as mixed and complete and that contain independent Uzbek evidence (Uzbek-specific letters, words or suffixes), giving 1,297 items after removing six sentences used as prompt examples.
+
+\paragraph{Clean versions.} Each of the three models rewrites every item into clean Uzbek and clean Russian. The prompt asks the model to replace Russian and English words, keep everyday loanwords, and preserve meaning; it includes a table of colloquial markers with their natural Uzbek equivalents (e.g.\ \emph{uje}$\rightarrow$\emph{endi} or omitted, \emph{karoche}$\rightarrow$\emph{xullas}, \emph{prosta}$\rightarrow$\emph{shunchaki}) and six examples corrected by the human reviewer (\S\ref{sec:human}). Gemma-3-27B then acts as judge: it sees the original and the candidates and picks the best Uzbek and Russian version, or rejects all. A clean Uzbek version was accepted for 1,291 items and a clean Russian version for 1,296.
+
+\paragraph{Questions.} Gemma-3-27B writes one Uzbek multiple-choice question per item with four options, designed so that answering requires understanding the Russian or English words. Options are shuffled with a seed derived from the item id; the correct answer is spread evenly (287/298/272/244 for positions 1--4).
+
+\paragraph{Validation.} A question is kept only if two other models, Qwen3-32B and Qwen2.5-72B, both answer it correctly from the clean \emph{Russian} version. Validating on Russian is neutral between the two conditions we compare (mixed vs.\ clean Uzbek); validating on clean Uzbek would select questions that are easy in that condition and inflate the penalty. The final benchmark has \textbf{1,101 questions} (654 podcasts, 224 IT, 223 news); mixed sentences average 12.7 words. Each item records its source dataset and row, so the audio can be recovered.
+
+\section{Human Validation}
+\label{sec:human}
+
+One native Uzbek speaker, the author, reviewed random samples; they report limited knowledge of Russian grammar. Table~\ref{tab:human} summarises the three reviews. With the first version of the rewriting prompt, 42\% of sampled clean Uzbek rewrites were not clean Uzbek: they kept English words (\emph{funding, chill, tutor}) or Russian loanwords, or translated discourse markers literally. We revised the prompt using these corrections; in the final version, the share of clean Uzbek rewrites rose from 58\% to 83\% (Fisher's exact test, $p=0.005$), while meaning preservation stayed at 87--88\%. The remaining errors are mostly misread \emph{Uzbek} dialect and colloquial expressions (e.g.\ \emph{yoqib qoldi} `[I] liked it' rewritten as `overheated'), dropped content words, or a changed grammatical person, rather than errors in the Russian.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+Check (random samples) & Result \\
+\midrule
+Candidate contains Russian ($n{=}100$) & 97\% \\
+\quad of which Uzbek--Russian mixed & 78\% \\
+\midrule
+First prompt: same meaning ($n{=}60$) & 88\% \\
+First prompt: clean Uzbek & 58\% \\
+\textbf{Final prompt: same meaning} ($n{=}60$) & \textbf{87\%} \\
+\textbf{Final prompt: clean Uzbek} & \textbf{83\%} \\
+\bottomrule
+\end{tabular}
+\caption{Native-speaker checks of mining and of the clean Uzbek rewrites.}
+\label{tab:human}
+\end{table}
+
+\section{Experiments}
+\label{sec:results}
+
+\paragraph{Models.} We evaluate eight open models of 7--12B parameters that took no part in building the data: Gemma-3-12B \citep{gemma2025gemma3}, Qwen3-8B \citep{yang2025qwen3}, Qwen2.5-7B-Instruct \citep{qwen2024qwen25}, Llama-3.1-8B-Instruct \citep{grattafiori2024llama3}, Mistral-7B-Instruct-v0.3 \citep{jiang2023mistral}, two Uzbek-adapted models by Behbudiy Labs (Llama-3.1-8B-Instruct-Uz and Mistral-7B-Instruct-Uz), and a LoRA \citep{hu2022lora} adapter of Qwen2.5-7B trained by the author on about 65K Uzbek instructions.\footnote{\url{https://huggingface.co/OrifjonKenjayev/qwen2.5-7b-uzbek-lora}} For reference we also report the three models that built the data.
+
+\paragraph{Protocol.} Every question is asked three times, with the passage given as the original mixed sentence, the clean Uzbek version and the clean Russian version. The prompt is in Uzbek and asks for the number of the correct option only; we use greedy decoding (thinking disabled for Qwen3), parse the first digit 1--4, and serve all models with vLLM \citep{kwon2023vllm}. The \textbf{CS penalty} is accuracy on clean Uzbek minus accuracy on mixed input; 95\% intervals come from a paired bootstrap over questions (2,000 resamples).
+
+\begin{table*}[t]
+\centering\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Model & Mixed (original) & Clean Uzbek & Clean Russian & CS penalty & 95\% CI \\
+\midrule
+Gemma-3-12B & 91.9 & 95.1 & 96.2 & +3.2 & [+1.5, +4.8] \\
+Qwen2.5-7B + Uzbek LoRA (ours) & 87.2 & 91.8 & 95.9 & +4.6 & [+2.9, +6.4] \\
+Qwen3-8B & 83.1 & 88.0 & 93.0 & +4.9 & [+2.6, +6.9] \\
+Behbudiy Llama-3.1-8B-Uz & 78.9 & 87.3 & 88.7 & \textbf{+8.4} & [+6.2, +10.4] \\
+Behbudiy Mistral-7B-Uz & 78.0 & 85.9 & 84.5 & \textbf{+7.9} & [+5.5, +10.2] \\
+Llama-3.1-8B-Instruct & 77.8 & 84.0 & 90.6 & +6.2 & [+3.9, +8.4] \\
+Qwen2.5-7B-Instruct & 74.5 & 80.8 & 87.6 & +6.4 & [+3.9, +8.9] \\
+Mistral-7B-Instruct-v0.3 & 46.8 & 54.0 & 60.6 & +7.3 & [+4.6, +9.9] \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Models that built the data (biased upward, not ranked)}} \\
+Gemma-3-27B (question writer, judge) & 93.8 & 96.8 & 97.5 & +3.0 & [+1.5, +4.5] \\
+Qwen3-32B (validator) & 94.0 & 96.3 & 100.0 & +2.3 & [+0.7, +3.7] \\
+Qwen2.5-72B-Instruct-AWQ (validator) & 91.1 & 94.4 & 100.0 & +3.3 & [+1.5, +5.1] \\
+\bottomrule
+\end{tabular}
+\caption{Accuracy (\%) on the 1,101 UzEval-CS questions when the passage is the original code-switched sentence, its clean Uzbek version or its clean Russian version. Chance is 25\%. Validators score 100\% on clean Russian by construction.}
+\label{tab:main}
+\end{table*}
+
+\paragraph{Results.} Table~\ref{tab:main} shows that \textbf{every model understands the code-switched original worse than the clean Uzbek version}, with penalties of 3.2 to 8.4 points for the eight independent models and confidence intervals that exclude zero in every case. The ranking by mixed-input accuracy largely follows general capability, but the penalty does not: the two Behbudiy Uzbek-adapted models gain on clean Uzbek relative to their base families yet show the largest penalties (+8.4 and +7.9). Training on standard Uzbek therefore does not transfer to the way Uzbek is spoken. Our Uzbek LoRA raises mixed-input accuracy over its base model from 74.5\% to 87.2\% and lowers the penalty from +6.4 to +4.6, but does not remove it. Seven of the eight independent models score highest on the clean Russian version, which suggests the difficulty lies in the mixing itself rather than in the Russian content.
+
+\paragraph{Robustness.} Validating questions on clean Uzbek instead of clean Russian yields 1,083 questions and penalties 1--2 points larger (+4.9 to +9.8), with the same conclusions. Without any validation (1,290 questions) all penalties remain positive and significant (+3.0 to +8.3).
+
+\section{Speech Track}
+\label{sec:speech}
+
+Most Uzbek users meet language technology through speech: call centres, voice messages, subtitles. We therefore also test open speech-to-text (STT) models on code-switched audio.
+
+\paragraph{Data.} From the same three speech datasets we draw 1,200 clips (6--70 words): per source, 200 \emph{mixed} clips with clear Russian (lexicon score $\geq 4$ and at least one word that the LLM annotators flagged as Russian) and 200 \emph{clean} clips with no Russian signal at all. Because mixed and clean clips come from the same sources, speakers and recording conditions, their difference isolates the effect of code-switching. As external reference points we add 300 clips each from FLEURS \citep{conneau2023fleurs} (read speech) and from a public set of Telegram voice messages, both taken from an existing public Uzbek STT evaluation collection.\footnote{\url{https://huggingface.co/datasets/meetkai/uzbek-asr-eval}}
+
+\paragraph{Models and metrics.} We test base Whisper-large-v3 and -turbo \citep{radford2023whisper} and seven widely downloaded open Uzbek fine-tunes from Hugging Face (six Whisper models, one wav2vec2 model), all with the same greedy decoding. References and transcripts are lower-cased, apostrophe variants unified, punctuation removed and Cyrillic transliterated to Latin, so a model is not penalised merely for writing Russian in Cyrillic. We report character error rate (CER), which is less sensitive than WER to the many spelling variants of colloquial Uzbek; the \textbf{CS gap} = CER(mixed) $-$ CER(clean), averaged over the three sources, with a 95\% bootstrap interval; \textbf{RU kept}, the share of Russian words in the reference that appear verbatim in the transcript; and the share of clips with runaway repetition (transcript more than twice the reference length).
+
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Model & CER clean & CER mixed & CS gap [95\% CI] & RU kept & Halluc. & FLEURS & Telegram \\
+\midrule
+Ovozify whisper-small-uz & 7.3 & 15.4 & +8.1 [+5.3, +12.0] & 73\% & 1.2\% & 16.9 & 37.6 \\
+BuzzASR (whisper-large-v3) & 17.6 & 28.9 & +11.3 [+9.2, +13.5] & 13\% & 0.2\% & 18.6 & 50.8 \\
+sarahai uzbek-stt-3 (wav2vec2) & 28.8 & 36.4 & +7.6 [+6.5, +8.6] & 4\% & 0.0\% & 69.2 & 86.7 \\
+navai whisper-medium-uzbek & 29.1 & 40.0 & +11.0 [+8.5, +13.3] & 3\% & 0.0\% & 17.3 & 45.6 \\
+Whisper-large-v3 (base) & 59.0 & 53.1 & $-$5.9 [$-$12.9, +1.0] & 31\% & 8.2\% & 94.5 & 133.9 \\
+Whisper-large-v3-turbo (base) & 94.0 & 101.9 & +7.9 [$-$0.7, +17.1] & 33\% & 18.1\% & 112.3 & 156.4 \\
+\textbf{Ours: Whisper-turbo + 361 h Uzbek} & \textbf{5.3} & \textbf{7.9} & \textbf{+2.6} [+2.1, +3.2] & \textbf{81\%} & 0.0\% & 25.3 & \textbf{29.0} \\
+\midrule
+\multicolumn{8}{@{}l}{\emph{Trained on the source data (stated or very likely); not a fair test}} \\
+rubaiSTT v2 (stated) & 5.5 & 6.1 & +0.6 [$-$0.2, +1.3] & 89\% & 0.0\% & 8.1 & 25.5 \\
+Kotib uzbek\_stt\_v1 (undisclosed) & 5.4 & 6.7 & +1.3 [+0.3, +2.4] & 88\% & 0.2\% & 10.9 & 23.2 \\
+Abduqayum callcenter (undisclosed) & 5.8 & 7.9 & +2.1 [+1.1, +3.4] & 84\% & 0.2\% & 24.4 & 24.2 \\
+\bottomrule
+\end{tabular}}
+\caption{Speech-to-text on 600 code-switched (mixed) and 600 clean clips from the same YouTube sources. Error rates in \%, lower is better. CS gap = CER(mixed) $-$ CER(clean). RU kept = Russian words in the reference reproduced in the transcript. Halluc.\ = clips with runaway repetition. FLEURS and Telegram: WER on independent sets.}
+\label{tab:asr}
+\end{table*}
+
+\paragraph{Results.} Table~\ref{tab:asr} shows three patterns.
+\textbf{(1) Code-switching costs every Uzbek STT model.} For all four Uzbek fine-tunes without known exposure to the source data, mixed speech adds 7.6 to 11.3 CER points, with intervals well above zero; for the best of them the error rate doubles (7.3$\rightarrow$15.4).
+\textbf{(2) Uzbek fine-tunes erase the Russian.} Three of the four keep only 3--13\% of Russian words. Inspecting outputs shows why: Russian stretches are forced into Uzbek-sounding but meaningless word sequences (e.g.\ \emph{neposredstvenno kak} `directly, as' becomes \emph{nipasizmga}). For applications such as call analysis this removes precisely the content that was said in Russian.
+\textbf{(3) General multilingual models do not solve the problem either.} Base Whisper keeps more Russian (31--33\%) but fails on Uzbek itself, transcribing it phonetically in Cyrillic or in Turkish spelling and producing runaway repetitions in 8--18\% of clips; its gap is not significant because the clean Uzbek clips are equally hard for it.
+
+\paragraph{Training-data overlap.} Three models score far better than all others (CER 5--8\%) and show almost no gap. One states on its model card that it was trained on two of our three source datasets. The other two do not disclose their training data but reproduce the reference transcripts almost verbatim, including capitalisation and commas, which strongly suggests the same data. Their numbers therefore measure memorisation rather than robustness, and we do not rank them. This illustrates a broader problem for Uzbek speech evaluation: the few public corpora of spontaneous speech are already used for training, and many released models do not document what they were trained on.
+
+\paragraph{Our model.} To test whether the gap can be closed with available data, we fine-tune Whisper-large-v3-turbo on the three source datasets for one epoch (361 hours: 90 h podcasts, 137 h IT, 135 h news; batch 32, learning rate $10^{-5}$, about 40 minutes on one GPU). All 1,200 test clips are held out, together with their two neighbours on each side, since adjacent clips usually come from the same recording. On the matched clips (Table~\ref{tab:asr}) it has the lowest error of all fairly tested models, halves the mixed-speech CER of the best existing open model (15.4$\rightarrow$7.9), shrinks the code-switching gap to +2.6, keeps 81\% of Russian words and produces no runaway repetitions. Because test and training clips still share channels and speakers, part of this in-domain gain may come from familiarity with the speakers; the Telegram voice messages, which are fully independent of our training data, are therefore the stronger evidence: there our model has the lowest WER of all fairly tested models (29.0 vs.\ 37.6 for the next best). On read speech (FLEURS) it is worse than the three best existing models (25.3 vs.\ 16.9--18.6), at least two of which were trained on FLEURS; this is the trade-off of training only on conversational audio, and adding read-speech corpora is a natural next step. The model is released under Apache-2.0.\footnote{\url{https://huggingface.co/OrifjonKenjayev/whisper-turbo-uzbek-cs}; training code in the repository.}
+
+\section{Conclusion}
+
+UzEval-CS shows that current open language models lose a significant amount of understanding when Uzbek is spoken the way many Uzbeks actually speak it, and that Uzbek-specific fine-tuning on standard text does not close this gap. Speech recognition shows the same pattern, more strongly: Uzbek speech-to-text models make markedly more errors on code-switched audio and often discard the Russian content altogether, but fine-tuning on conversational Uzbek speech largely closes the gap. We hope the benchmark, which is built from natural speech and released with all code, model outputs and human reviews, helps developers choose and improve models for real Uzbek users. Future work includes dialect-focused evaluation, which our human review identified as the main remaining weakness even of the strongest models, and training data that reflects spoken Uzbek.
+
+\section*{Limitations}
+
+The clean versions and questions are generated by LLMs and verified on random samples rather than item by item; about one in eight sampled rewrites changed the meaning. Part of the penalty could reflect the clean versions being slightly clearer or more explicit than the spontaneous original, not only the language mixing. Transcripts come from the source datasets and were not re-checked against the audio. All human checks were done by a single native speaker with limited Russian grammar knowledge. Gemma-3-12B belongs to the same family as the question writer (Gemma-3-27B), which may favour it. Questions are multiple choice, which tests comprehension but not generation. The sentences come from public YouTube speech and are dominated by Tashkent podcasts, so other regions and registers are under-represented. In the speech track, mixed and clean clips are selected automatically by a lexicon, so a few clean clips may contain unlisted Russian words; reference transcripts were not checked by ear; and the training data of several tested STT models is undisclosed, so overlap with our clips cannot be fully ruled out for any of them.
+
+\section*{Ethics Statement}
+
+All source data are publicly released transcripts under Apache-2.0; we release only text and row identifiers, not audio. Our speech model is trained only on these public datasets. The benchmark is intended for evaluation only. Clean versions and questions were generated with Gemma 3 and Qwen models under their respective terms.
+
+\section*{Acknowledgments}
+
+GPU compute for all experiments was provided through cloud credits from the NVIDIA Inception program.
+
+\bibliography{custom}
+
+\end{document}

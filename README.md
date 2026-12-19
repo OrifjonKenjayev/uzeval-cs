@@ -1,5 +1,9 @@
 # UzEval-CS: do language models understand Uzbek the way people actually speak it?
 
+📄 **Paper:** [UzEval-CS: Do Language Models Understand Uzbek as It Is Actually Spoken?](paper/uzeval_cs_paper.pdf) (preprint, PDF) · LaTeX source in [`paper/`](paper/)
+
+🤗 **Benchmark:** [OrifjonKenjayev/uzeval-cs](https://huggingface.co/datasets/OrifjonKenjayev/uzeval-cs) · **Speech model:** [OrifjonKenjayev/whisper-turbo-uzbek-cs](https://huggingface.co/OrifjonKenjayev/whisper-turbo-uzbek-cs)
+
 In Tashkent, people often mix Russian (and increasingly English) into Uzbek in the middle of a sentence:
 
 > *"Uje kak-to tipo odamlardan qo'rqmaydigan bo'lganman."* ("By now I've somehow, like, stopped being afraid of people.")
@@ -102,6 +106,7 @@ Error rates in %, lower is better. CER = character error rate (robust to the man
 | `build_benchmark.py` | Rebuilds the benchmark and leaderboard from `results/llm_outputs/` |
 | `results/` | Leaderboard, full reports, every model output |
 | `human_review/` | The three review sheets |
+| `paper/` | The paper (PDF) and its LaTeX source |
 | `asr/` | Speech-to-text track: test set, evaluation, training of our model |
 | `results/asr_outputs/` | Every speech model's transcripts of all 1,800 clips |
 
