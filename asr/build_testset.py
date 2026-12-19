@@ -5,7 +5,7 @@ clean : lexicon score 0 AND no word that the 3 LLM annotators flagged as Russian
 """
 import collections, json, os, random, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
-sys.path.insert(0, os.path.join(ROOT, "mining"))
+sys.path.insert(0, ROOT)
 from mine import score as ru_score
 from uz_evidence import uz_score
 
@@ -15,7 +15,7 @@ def toks(t): return [w.strip("'ʻ’") for w in TOK.findall(t.lower())]
 # Russian (Latin-script) word list: words flagged by the LLM annotators at least twice
 cnt = collections.Counter()
 for m in ["gemma27", "qwen3_32b", "qwen72"]:
-    for l in open(os.path.join(ROOT, "results", "llm_outputs_v0", f"{m}.jsonl"), encoding="utf-8"):
+    for l in open(os.path.join(ROOT, "outputs", f"{m}.jsonl"), encoding="utf-8"):
         r = json.loads(l)
         if r.get("ok"):
             # single-word entries only: multi-word entries often include the Uzbek words around the Russian ones
@@ -28,7 +28,7 @@ RU = {w for w, c in cnt.items() if c >= 2 and w not in UZ_COMMON and not UZ_LETT
 import mine
 LEX = {w for name in ("STRONG", "WEAK") for w in getattr(mine, name, [])}
 df = collections.Counter()
-news = [json.loads(l)["text"] for l in open(os.path.join(ROOT, "mining", "data", "raw_news.jsonl"), encoding="utf-8")]
+news = [json.loads(l)["text"] for l in open(os.path.join(ROOT, "data", "raw_news.jsonl"), encoding="utf-8")]
 for t in news: df.update(set(toks(t)))
 RU = {w for w in RU if w in LEX or df[w] / len(news) < 0.004}
 CYR = re.compile(r"[\u0400-\u04FF]")
@@ -37,7 +37,7 @@ random.seed(13)
 out, stats = [], {}
 for ds in ["podcasts", "it", "news"]:
     mixed, clean = [], []
-    for l in open(os.path.join(ROOT, "mining", "data", f"raw_{ds}.jsonl"), encoding="utf-8"):
+    for l in open(os.path.join(ROOT, "data", f"raw_{ds}.jsonl"), encoding="utf-8"):
         r = json.loads(l); t = r["text"].strip(); n = len(t.split())
         if not (6 <= n <= 70) or CYR.search(t):
             continue

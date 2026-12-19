@@ -1,0 +1,20 @@
+{
+ "podcasts": {
+  "kept": 12607,
+  "held_out_test_and_neighbours": 1879,
+  "dropped_length_or_empty": 61,
+  "hours": 90.2
+ },
+ "it": {
+  "kept": 19101,
+  "held_out_test_and_neighbours": 1847,
+  "dropped_length_or_empty": 68,
+  "hours": 136.9
+ },
+ "news": {
+  "kept": 18782,
+  "held_out_test_and_neighbours": 1820,
+  "dropped_length_or_empty": 193,
+  "hours": 134.7
+ }
+}

@@ -11,7 +11,7 @@ Existing Uzbek benchmarks test clean, written Uzbek. **UzEval-CS** tests underst
 
 ## Main result
 
-Every model we tested understands the same content **worse when it is code-switched** than when it is in clean Uzbek. The gap is 3 to 8 points for the 8 independent models, and its 95% confidence interval excludes zero for every model.
+Every language model we tested understands the same content **worse when it is code-switched** than when it is in clean Uzbek. The gap is 3 to 8 points for the 8 independent models, and its 95% confidence interval excludes zero for every model.
 
 1,101 multiple-choice questions. Each model answers every question three times, from the original **mixed** sentence, from a **clean Uzbek** version and from a **clean Russian** version of the same sentence.
 
@@ -65,9 +65,31 @@ Sheets and notes are in [`human_review/`](human_review/). Remaining errors are m
 - One human reviewer, who self-reports limited knowledge of Russian grammar.
 - Gemma-3-12B shares a model family with the question writer (Gemma-3-27B), which may favour it.
 
-## Speech track (in progress)
+## Speech track
 
-[`asr/`](asr/) evaluates open Uzbek speech-to-text models on 600 mixed vs 600 clean clips from the same sources, plus FLEURS and Telegram voice-message reference sets. Results will be added here.
+The same problem exists for speech-to-text. We took 1,200 clips from the same YouTube sources, 600 with clear Uzbek-Russian code-switching and 600 with none, so the only difference is the mixing. Every model transcribed all of them, plus 300 FLEURS clips (read speech) and 300 Telegram voice messages for reference.
+
+| Model | CER clean | CER mixed | **CS gap** [95% CI] | Russian words kept | Telegram WER | FLEURS WER |
+|---|---|---|---|---|---|---|
+| **Ours: [whisper-turbo-uzbek-cs](https://huggingface.co/OrifjonKenjayev/whisper-turbo-uzbek-cs)** | **5.3** | **7.9** | **+2.6** [+2.1, +3.2] | **81%** | **29.0** | 25.3 |
+| Ovozify whisper-small-uz | 7.3 | 15.4 | +8.1 [+5.3, +12.0] | 73% | 37.6 | 16.9 |
+| BuzzASR (whisper-large-v3) | 17.6 | 28.9 | +11.3 [+9.2, +13.5] | 13% | 50.8 | 18.6 |
+| sarahai uzbek-stt-3 (wav2vec2) | 28.8 | 36.4 | +7.6 [+6.5, +8.6] | 4% | 86.7 | 69.2 |
+| navai whisper-medium-uzbek | 29.1 | 40.0 | +11.0 [+8.5, +13.3] | 3% | 45.6 | 17.3 |
+| Whisper-large-v3 (base) | 59.0 | 53.1 | −5.9 [−12.9, +1.0] | 31% | 133.9 | 94.5 |
+| Whisper-large-v3-turbo (base) | 94.0 | 101.9 | +7.9 [−0.7, +17.1] | 33% | 156.4 | 112.3 |
+| *rubaiSTT v2 ⚠* | *5.5* | *6.1* | *+0.6* | *89%* | *25.5* | *8.1* |
+| *Kotib uzbek_stt_v1 ?* | *5.4* | *6.7* | *+1.3* | *88%* | *23.2* | *10.9* |
+| *Abduqayum callcenter ?* | *5.8* | *7.9* | *+2.1* | *84%* | *24.2* | *24.4* |
+
+Error rates in %, lower is better. CER = character error rate (robust to the many spelling variants of colloquial Uzbek). ⚠ states on its model card that it was trained on these source datasets. ? training data not disclosed, but reproduces the reference transcripts almost verbatim (capitals and commas included), so it very likely saw these clips. These three are not a fair test and are not ranked. Full report: [`results/asr_report.md`](results/asr_report.md).
+
+**Findings**
+- For every Uzbek speech model without known overlap, code-switching adds 7.6–11.3 CER points; for the best one, errors double.
+- Most Uzbek fine-tunes erase the Russian: they keep 3–13% of Russian words and turn the rest into Uzbek-sounding nonsense (*neposredstvenno kak* → *nipasizmga*).
+- Base Whisper keeps more Russian but cannot transcribe Uzbek (Cyrillic or Turkish spelling, repetition loops).
+
+**Our model.** Whisper-large-v3-turbo fine-tuned for one epoch on 361 hours from the three source datasets, with all test clips **and their two neighbours on each side held out** (adjacent clips usually come from the same recording). It halves the mixed-speech error of the best existing open model and has the lowest error on the **independent** Telegram voice messages. Caveats: test and training clips share channels and speakers, so part of the in-domain gain may come from familiar voices; on read speech (FLEURS) it is weaker than models trained on FLEURS. Training code: [`asr/train_stt.py`](asr/train_stt.py).
 
 ## Repository layout
 
@@ -80,7 +102,8 @@ Sheets and notes are in [`human_review/`](human_review/). Remaining errors are m
 | `build_benchmark.py` | Rebuilds the benchmark and leaderboard from `results/llm_outputs/` |
 | `results/` | Leaderboard, full reports, every model output |
 | `human_review/` | The three review sheets |
-| `asr/` | Speech-to-text track |
+| `asr/` | Speech-to-text track: test set, evaluation, training of our model |
+| `results/asr_outputs/` | Every speech model's transcripts of all 1,800 clips |
 
 Reproduce the benchmark and leaderboard from the stored model outputs:
 

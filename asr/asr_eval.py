@@ -9,7 +9,7 @@ import argparse, glob, io, json, os, re, sys, time, unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 AUDIO = os.path.join(HERE, "audio")
-PREDS = os.path.join(HERE, "preds")
+PREDS = os.path.join(os.path.dirname(HERE), "results", "asr_outputs")   # model transcripts
 SRC = {"podcasts": "islomov/podcasts_tashkent_dialect_youtube_uzbek_speech_dataset",
        "it": "islomov/it_youtube_uzbek_speech_dataset",
        "news": "islomov/news_youtube_uzbek_speech_dataset"}
@@ -28,7 +28,10 @@ MODELS = [
     ("sarahai/uzbek-stt-3", "sarahai_w2v2", "laws/military data (wav2vec2)"),
     ("islomov/rubaistt_v2_medium", "rubaistt_v2", "TRAINED ON the podcasts + news datasets used here"),
 ]
+OURS = [(os.path.expanduser("~/uz-whisper-turbo-cs"), "ours_turbo_cs",
+         "OURS: Whisper-turbo fine-tuned on the 3 source datasets, test clips and neighbours held out")]
 CONTAMINATED = {"rubaistt_v2": {"podcasts", "news"}}
+LIKELY_OVERLAP = {"kotib_medium", "abduqayum_callcenter"}   # reproduce the reference transcripts almost verbatim; see report
 
 
 # ----------------------------------------------------------------------------- fetch
@@ -87,8 +90,11 @@ def all_items():
 
 
 def load_audio(path):
+    return load_audio_bytes(open(path, "rb").read())
+
+
+def load_audio_bytes(b):
     import numpy as np, soundfile as sf
-    b = open(path, "rb").read()
     try:
         y, sr = sf.read(io.BytesIO(b), dtype="float32")
     except Exception:                                   # m4a/mp3/ogg: decode with PyAV (no system ffmpeg needed)
@@ -134,6 +140,7 @@ def run(model, tag, batch):
                 if kw:
                     print("  retry without language:", str(e)[:150], flush=True)
                     kw = {}
+                    audio = [{"raw": load_audio(os.path.join(AUDIO, f"{x['dataset']}_{x['id']}.bin")), "sampling_rate": 16000} for x in chunk]
                     res = asr(audio, batch_size=batch, chunk_length_s=30)
                 else:
                     raise
@@ -173,65 +180,94 @@ def lev(a, b):
 
 
 def score():
-    import jiwer
+    import jiwer, random, statistics
     items = {f"{x['dataset']}_{x['id']}": x for x in all_items()}
-    groups = [("podcasts", "mixed"), ("podcasts", "clean"), ("it", "mixed"), ("it", "clean"),
-              ("news", "mixed"), ("news", "clean"), ("fleurs", "fleurs"), ("telegram", "telegram")]
+    SRCS = ("podcasts", "it", "news")
     rows = []
     for tag_file in sorted(glob.glob(os.path.join(PREDS, "*.jsonl"))):
         tag = os.path.basename(tag_file)[:-6]
         hyp = {json.loads(l)["key"]: json.loads(l)["hyp"] for l in open(tag_file, encoding="utf-8")}
-        res = {}
-        for ds, lab in groups:
-            keys = [k for k, x in items.items() if x["dataset"] == ds and x["label"] == lab and k in hyp]
-            if not keys:
-                continue
-            R = [norm(items[k]["text"]) or "-" for k in keys]
-            H = [norm(hyp[k]) or "-" for k in keys]
-            res[(ds, lab)] = (jiwer.wer(R, H), jiwer.cer(R, H), len(keys))
-        # Russian-word recall on mixed clips: did the transcript keep the Russian words?
-        hit = fuzzy = tot = 0
+        clip = {}                                   # key -> (ref, hyp, wer, cer, halluc)
         for k, x in items.items():
-            if x["label"] == "mixed" and k in hyp:
-                hw = set(norm(hyp[k]).split())
-                for w in x["ru_core"]:
-                    tot += 1
-                    hit += w in hw
+            if k in hyp:
+                R, H = norm(x["text"]) or "-", norm(hyp[k]) or "-"
+                clip[k] = (R, H, jiwer.wer(R, H), jiwer.cer(R, H), len(H.split()) > 2 * len(R.split()) + 3)
+        def grp(keys):
+            R = [clip[k][0] for k in keys]; H = [clip[k][1] for k in keys]
+            return {"wer": jiwer.wer(R, H), "cer": jiwer.cer(R, H), "med": statistics.median(clip[k][2] for k in keys),
+                    "hal": sum(clip[k][4] for k in keys) / len(keys), "n": len(keys)}
+        res = {}
+        for ds in SRCS + ("fleurs", "telegram"):
+            for lab in ("mixed", "clean", ds):
+                keys = [k for k in clip if items[k]["dataset"] == ds and items[k]["label"] == lab]
+                if keys:
+                    res[(ds, lab)] = grp(keys)
+        for lab in ("mixed", "clean"):
+            keys = [k for k in clip if items[k]["label"] == lab]
+            if keys:
+                res[("all", lab)] = grp(keys)
+        # bootstrap CI of the CER gap: per-clip character errors computed once, clips resampled within source and label
+        err = {k: (clip[k][3] * len(clip[k][0]), len(clip[k][0])) for k in clip}
+        rng = random.Random(0); gaps = []
+        pools = {(d, l): [err[k] for k in clip if items[k]["dataset"] == d and items[k]["label"] == l] for d in SRCS for l in ("mixed", "clean")}
+        if all(pools.values()):
+            for _ in range(2000):
+                g = 0
+                for d in SRCS:
+                    c = {}
+                    for l in ("mixed", "clean"):
+                        pl = pools[(d, l)]; ks = [pl[rng.randrange(len(pl))] for _ in pl]
+                        c[l] = sum(e for e, _ in ks) / sum(n for _, n in ks)
+                    g += c["mixed"] - c["clean"]
+                gaps.append(g / len(SRCS))
+            gaps.sort()
+        res["gap_ci"] = (gaps[50] * 100, gaps[1949] * 100) if gaps else None
+        hit = fuzzy = tot = 0
+        for k in clip:
+            if items[k]["label"] == "mixed":
+                hw = set(clip[k][1].split())
+                for w in items[k]["ru_core"]:
+                    tot += 1; hit += w in hw
                     fuzzy += any(lev(w, h) <= max(1, len(w) // 4) for h in hw)
         res["ru_recall"] = (hit / tot if tot else None, fuzzy / tot if tot else None, tot)
         rows.append((tag, res))
 
-    def avg(res, lab):
-        v = [res[(d, lab)][0] for d in ("podcasts", "it", "news") if (d, lab) in res]
-        return sum(v) / len(v) if v else None
-    notes = {t: n for _, t, n in MODELS}
+    def avg(res, lab, m):
+        v = [res[(d, lab)][m] for d in SRCS if (d, lab) in res]
+        return sum(v) / len(v) if len(v) == 3 else None
+    notes = {t: n for _, t, n in MODELS + OURS}
     pc = lambda v: f"{v * 100:.1f}" if v is not None else "–"
-    L = ["# UzEval-CS speech track: pilot results\n",
-         "WER % (lower is better) on real YouTube speech clips: **mixed** = clear Uzbek-Russian code-switching, "
-         "**clean** = no Russian detected, same three sources (podcasts, IT talks, news/interviews), 200 clips per cell. "
-         "FLEURS (read speech) and Telegram (voice messages) are 300-clip samples of public test sets, for reference.\n",
-         "**CS gap** = WER(mixed) − WER(clean), averaged over the three sources. "
-         "**RU recall** = share of Russian words in the reference that appear in the transcript (exact / allowing small spelling differences).\n",
-         "References are the datasets' own transcripts and were not re-checked by ear. In our earlier text review, "
-         "about 30% of podcast transcripts had problems (mostly disfluent fragments), so absolute WERs are inflated; "
-         "the comparison between models on the same clips is the meaningful part.\n",
-         "| Model | Clean | Mixed | **CS gap** | RU recall | FLEURS | Telegram | Training data (model card) |",
-         "|---|---|---|---|---|---|---|---|"]
-    rows.sort(key=lambda r: (r[0] in CONTAMINATED, avg(r[1], "mixed") or 9))
+    sg = lambda v: f"{v * 100:+.1f}" if v is not None else "–"
+    L = ["# UzEval-CS speech track\n",
+         "1,200 real YouTube speech clips from three sources (podcasts, IT talks, news/interviews): 200 **mixed** "
+         "(clear Uzbek-Russian code-switching) and 200 **clean** (no Russian detected) per source. FLEURS (read speech) and "
+         "Telegram (voice messages) are 300-clip samples of public test sets, for reference. All models: same greedy decoding, "
+         "30 s chunks, Uzbek language token where the model accepts it.\n",
+         "- **CER / WER**: character / word error rate in %, lower is better, averaged over the three sources.",
+         "- **CS gap**: CER(mixed) − CER(clean), with a 95% bootstrap interval. CER is used because word errors are inflated by spelling variants.",
+         "- **RU kept**: share of Russian words in the reference that appear in the transcript (exact / allowing small spelling differences).",
+         "- **Halluc.**: share of clips whose transcript is more than twice as long as the reference (repetition loops).\n",
+         "References are the datasets' own transcripts and were not re-checked by ear, so absolute numbers are noisy; "
+         "comparisons between models on the same clips are the meaningful part.\n",
+         "| Model | CER clean | CER mixed | **CS gap** (CER) [95% CI] | WER clean | WER mixed | RU kept | Halluc. | FLEURS WER | Telegram WER | Training data (model card) |",
+         "|---|---|---|---|---|---|---|---|---|---|---|"]
+    rows.sort(key=lambda r: (r[0] in CONTAMINATED or r[0] in LIKELY_OVERLAP, avg(r[1], "mixed", "cer") or 9))
     for tag, res in rows:
-        c, m = avg(res, "clean"), avg(res, "mixed")
-        gap = f"+{(m - c) * 100:.1f}" if c is not None and m is not None else "–"
-        rr = res["ru_recall"]
-        rec = f"{rr[0] * 100:.0f}% / {rr[1] * 100:.0f}%" if rr[0] is not None else "–"
-        g = lambda k: pc(res[k][0]) if k in res else "–"
-        name = tag + (" ⚠" if tag in CONTAMINATED else "")
-        L.append(f"| {name} | {pc(c)} | {pc(m)} | {gap} | {rec} | {g(('fleurs', 'fleurs'))} | {g(('telegram', 'telegram'))} | {notes.get(tag, '')} |")
-    L.append("\n⚠ trained on the podcasts and news datasets these clips come from, so its numbers there are not a fair test.\n")
-    L.append("## Per source (WER %, mixed / clean)\n")
+        cc, cm = avg(res, "clean", "cer"), avg(res, "mixed", "cer")
+        gap = f"{sg(cm - cc)} [{res['gap_ci'][0]:+.1f}, {res['gap_ci'][1]:+.1f}]" if cc is not None and res["gap_ci"] else "–"
+        rr = res["ru_recall"]; rec = f"{rr[0] * 100:.0f}% / {rr[1] * 100:.0f}%" if rr[0] is not None else "–"
+        hal = (res[("all", "mixed")]["hal"] * res[("all", "mixed")]["n"] + res[("all", "clean")]["hal"] * res[("all", "clean")]["n"]) / (res[("all", "mixed")]["n"] + res[("all", "clean")]["n"])
+        g = lambda k: pc(res[k]["wer"]) if k in res else "–"
+        name = tag + (" ⚠" if tag in CONTAMINATED else " ?" if tag in LIKELY_OVERLAP else "")
+        L.append(f"| {name} | {pc(cc)} | {pc(cm)} | {gap} | {pc(avg(res, 'clean', 'wer'))} | {pc(avg(res, 'mixed', 'wer'))} | {rec} | {hal * 100:.1f}% "
+                 f"| {g(('fleurs', 'fleurs'))} | {g(('telegram', 'telegram'))} | {notes.get(tag, '')} |")
+    L.append("\n⚠ trained on the podcasts and news datasets these clips come from (stated on the model card).  "
+             "? training data not disclosed; its accuracy on these clips is far above the other models, which suggests overlap.\n")
+    L.append("## Per source (CER %, mixed / clean)\n")
     L.append("| Model | Podcasts | IT | News |")
     L.append("|---|---|---|---|")
     for tag, res in rows:
-        cell = lambda d: f"{pc(res.get((d, 'mixed'), (None,))[0])} / {pc(res.get((d, 'clean'), (None,))[0])}"
+        cell = lambda d: f"{pc(res.get((d, 'mixed'), {}).get('cer'))} / {pc(res.get((d, 'clean'), {}).get('cer'))}"
         L.append(f"| {tag} | {cell('podcasts')} | {cell('it')} | {cell('news')} |")
     open(os.path.join(HERE, "asr_report.md"), "w", encoding="utf-8").write("\n".join(L) + "\n")
     print("\n".join(L))
