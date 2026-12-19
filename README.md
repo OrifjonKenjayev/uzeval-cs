@@ -144,14 +144,3 @@ python build_benchmark.py
 ## License
 
 Code: Apache-2.0. Data: Apache-2.0, following the source speech datasets. Clean versions and questions were generated with Gemma 3 (Gemma Terms of Use) and Qwen models.
-
-## Citation
-
-```bibtex
-@misc{kenjayev2026uzevalcs,
-  title  = {UzEval-CS: Evaluating Language Models on Natural Uzbek-Russian Code-Switching},
-  author = {Kenjayev, Orifjon},
-  year   = {2026},
-  url    = {https://github.com/OrifjonKenjayev/uzeval-cs}
-}
-```
